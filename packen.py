@@ -24,8 +24,8 @@ def pack(image, password, endpoint="", token="", heading="Dein Puzzle", edition=
         raise ValueError("Ein PNG- oder JPEG-Bild wird benötigt.")
     if len(data) > 12_000_000:
         raise ValueError("Bitte ein Bild unter 12 MB wählen.")
-    if endpoint and (urlsplit(endpoint).scheme != "https" or not urlsplit(endpoint).hostname or not token):
-        raise ValueError("Für den Versand werden eine HTTPS-Relay-Adresse und ein Token benötigt.")
+    if endpoint and (urlsplit(endpoint).scheme != "https" or not urlsplit(endpoint).hostname):
+        raise ValueError("Für den Versand wird eine HTTPS-Adresse benötigt.")
     password = unicodedata.normalize("NFC", password.strip()).lower()
     if not password:
         raise ValueError("Bitte eine Rätselantwort eingeben.")
@@ -46,6 +46,7 @@ if __name__ == "__main__":
     password = getpass.getpass("Neues Codewort: ")
     if password != getpass.getpass("Codewort wiederholen: "):
         raise SystemExit("Die Eingaben unterscheiden sich.")
-    endpoint = input("HTTPS-Adresse des Relays (leer für Spiel ohne Versand): ").strip()
-    pack(args.bild, password, endpoint, getpass.getpass("Relay-Token: ") if endpoint else "", input("Spieltitel: ") or "Dein Puzzle", input("Edition: "))
+    endpoint = input("HTTPS-Adresse für die Abschlussmeldung, z. B. das ntfy-Thema oder das Relay (leer für Spiel ohne Versand): ").strip()
+    token = getpass.getpass("Relay-Token (leer bei direktem Versand an ntfy): ") if endpoint else ""
+    pack(args.bild, password, endpoint, token, input("Spieltitel: ") or "Dein Puzzle", input("Edition: "))
     print("docs/index.html ist fertig.")

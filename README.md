@@ -19,6 +19,12 @@ Die öffentliche Datei enthält den Startbildschirm, den Spielcode und den versc
 
 ## Abschlussmeldung einrichten
 
+### Direkt an ntfy (Standard)
+
+Beim Lösen sendet das Spiel direkt POST <Thema>/<Ereignis-ID> mit dem Text `Das Puzzle wurde gelöst.` an ntfy. Das Thema steht als Konstante `NTFY` am Ende von vorlagen/spiel.html.in und damit im öffentlichen Quelltext. Wer die Seite ansieht, kann es lesen und Nachrichten dorthin senden. Darum einen langen Zufallsnamen wählen. Wiederholungen nach einem Fehlschlag nutzen dieselbe ID. Der Versand funktioniert auch aus einer lokal geöffneten Datei. Soll das Thema nicht im Quelltext stehen, bei packen.py eine HTTPS-Adresse angeben und das Token leer lassen. Sie hat dann Vorrang vor `NTFY` und liegt im verschlüsselten Tresor.
+
+### Über das Relay
+
 1. Einen Cloudflare Worker mit dem Inhalt von relay.mjs anlegen.
 2. In den Worker-Einstellungen ALLOWED_ORIGIN auf den Ursprung der veröffentlichten Seite setzen, etwa https://meinname.github.io (ohne Projektpfad und ohne abschließenden Schrägstrich). WEBHOOK_URL als Secret auf den eigenen HTTPS-Endpunkt setzen, der JSON per POST annimmt. PUZZLE_TOKEN als Secret mit einem zufällig generierten Wert setzen.
 3. Worker bereitstellen. packen.py erneut ausführen und die HTTPS-Adresse des Workers sowie denselben Token eingeben. Die neue docs/index.html auf GitHub hochladen.

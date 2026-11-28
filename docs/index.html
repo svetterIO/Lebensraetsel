@@ -104,14 +104,15 @@ function makeShapes() {
 function play(p) {
   game.hidden = false;
   game.innerHTML = `<h1 tabindex="-1"></h1>
-    <p>Zieh ein Teil in die Nähe seines Felds. Sobald die türkisfarbene Kontur erscheint, kannst du loslassen.</p>
+    <p>Zieh ein Teil in die Nähe eines freien Felds. Sobald die türkisfarbene Kontur erscheint, kannst du loslassen. Jedes Teil passt in jedes Feld. Ob es richtig liegt, siehst du erst, wenn das ganze Bild stimmt.</p>
     <div class="tools"><span class="progress" role="status"></span><progress aria-label="Spielfortschritt" max="100" value="0"></progress><button class="undo">Rückgängig</button><button class="redo">Wiederholen</button></div>
     <div class="table-scroll"><svg class="board" viewBox="-1640 -820 3280 1640" preserveAspectRatio="none" role="group" aria-label="Puzzletisch mit 100 Teilen"></svg></div>
     <details><summary>Bedienung</summary><p>Auf kleinen Bildschirmen kannst du den Tisch über eine freie Stelle verschieben. Mit der Tastatur wählst du ein Teil per Tab und hebst es mit Enter auf. Pfeiltasten bewegen es, mit Umschalt in größeren Schritten. Enter legt es ab, Escape bricht ab.</p></details>
-    <div class="delivery" role="status"></div>`;
+    <div class="delivery" role="status"></div>
+    <button class="next" style="margin-top:14px" hidden>Weiter</button>`;
   const get = selector => game.querySelector(selector);
   const board = get('.board'), undo = get('.undo'), redo = get('.redo');
-  const delivery = get('.delivery');
+  const delivery = get('.delivery'), next = get('.next'); // Das Ziel von „Weiter“ ist noch offen.
   get('h1').textContent=p.heading;
   document.querySelector('#edition').textContent=p.edition;
   get('h1').focus();
@@ -125,9 +126,9 @@ function play(p) {
   board.append(defs,svgNode('rect',{x:-1640,y:-820,width:3280,height:1640,fill:'#0b3036'}),
     svgNode('rect',{x:-500,y:-500,width:1000,height:1000,fill:'#0b242a'}),
     svgNode('rect',{x:-500,y:-500,width:1000,height:1000,fill:'url(#grid)',stroke:'#529598','stroke-width':4}));
-  const fitted = svgNode('g'), loose = svgNode('g');
+  const loose = svgNode('g');
   const guide=svgNode('path',{transform:'translate(-500 -500)',fill:'#36deca', 'fill-opacity':.26,stroke:'#69ffe8','stroke-width':4,'pointer-events':'none','aria-hidden':'true',visibility:'hidden'});
-  board.append(fitted,guide,loose);
+  board.append(guide,loose);
 
   const slots = [];
   for (let r=0; r<10; r++) for (let c=0; c<20; c++) {
@@ -153,18 +154,18 @@ function play(p) {
     panFrame=requestAnimationFrame(pan);
   }
   const shapes=makeShapes(), history=[], future=[];
-  let active=null, notified=false;
+  let active=null, notified=false, wasSolved=false;
   const pieces = slots.slice(0,total).map((slot,id)=>{
     const x=(id%side+.5)*unit, y=(Math.floor(id/side)+.5)*unit;
     const node=svgNode('path',{d:shapes[id],fill:'url(#motif)',class:'piece',role:'button',tabindex:0,'aria-label':'Puzzleteil '+(id+1)});
-    const part={node, x, y, pos:{x:slot.x+(Math.random()-.5)*8,y:slot.y+(Math.random()-.5)*8,locked:false}};
+    const part={node, id, x, y, pos:{x:slot.x+(Math.random()-.5)*8,y:slot.y+(Math.random()-.5)*8,cell:null}};
     loose.append(node);
     position(part,part.pos);
     node.addEventListener('touchstart', event=>{
-      if(!part.pos.locked && event.cancelable) event.preventDefault();
+      if(event.cancelable) event.preventDefault();
     },{passive:false});
     node.onpointerdown=e=>{
-      if (active || part.pos.locked || e.button!==0) return;
+      if (active || e.button!==0) return;
       e.preventDefault();
       const pt=boardPoint(e);
       begin(part,e.pointerId);
@@ -175,7 +176,7 @@ function play(p) {
       board.setPointerCapture(e.pointerId);
     };
     node.onkeydown=e=>{
-      if(part.pos.locked || (active && (active.part!==part || active.pointer!==null)))return;
+      if(active && (active.part!==part || active.pointer!==null))return;
       if(e.key==='Enter' || e.key===' ') {
         e.preventDefault(); if(e.repeat)return;
         if(active) finish(true); else {begin(part,null);node.focus()}
@@ -219,20 +220,24 @@ function play(p) {
     part.node.setAttribute('data-held','yes');
     refresh();
   }
-  function canSnap(part, pos) {
+  // Jedes freie Feld nimmt jedes Teil auf. Ob es passt, zeigt erst das fertige Bild.
+  function snapTarget(part, pos) {
     const reach=unit*.75;
-    return Math.abs(pos.x-(part.x-500))<=reach && Math.abs(pos.y-(part.y-500))<=reach;
+    const [c,r]=[pos.x,pos.y].map(v=>Math.max(0,Math.min(side-1,Math.round((v+500)/unit-.5))));
+    const x=(c+.5)*unit-500, y=(r+.5)*unit-500, cell=r*side+c;
+    if(Math.abs(pos.x-x)<=reach && Math.abs(pos.y-y)<=reach && !pieces.some(other=>other!==part && other.pos.cell===cell))
+      return {x,y,cell};
+    return null;
   }
   function move(x,y) {
-    active.to={x:Math.max(-1550,Math.min(1550,x)),y:Math.max(-730,Math.min(730,y)),locked:false};
+    active.to={x:Math.max(-1550,Math.min(1550,x)),y:Math.max(-730,Math.min(730,y)),cell:null};
     position(active.part,active.to);
-    guide.setAttribute('visibility',canSnap(active.part,active.to)?'visible':'hidden');
+    const target=snapTarget(active.part,active.to);
+    if(target) guide.setAttribute('transform','translate('+(target.x-active.part.x)+' '+(target.y-active.part.y)+')');
+    guide.setAttribute('visibility',target?'visible':'hidden');
   }
   function apply(part,pos) {
     part.pos=pos;
-    (pos.locked?fitted:loose).append(part.node);
-    part.node.setAttribute('tabindex',pos.locked?-1:0);
-    part.node.setAttribute('aria-disabled',pos.locked);
     position(part,pos);
   }
   function finish(commit) {
@@ -242,8 +247,7 @@ function play(p) {
     guide.setAttribute('visibility','hidden');
     part.node.removeAttribute('data-held');
     if(commit && Math.hypot(to.x-part.pos.x,to.y-part.pos.y)>.01) {
-      const tx=part.x-500, ty=part.y-500;
-      const next=canSnap(part,to)?{x:tx,y:ty,locked:true}:to;
+      const next=snapTarget(part,to)||to;
       history.push({part,before:part.pos,after:next});
       future.length=0;
       apply(part,next);
@@ -262,16 +266,99 @@ function play(p) {
   function refresh() {
     undo.disabled=!!active || !history.length;
     redo.disabled=!!active || !future.length;
-    const count=pieces.filter(part=>part.pos.locked).length;
+    const count=pieces.filter(part=>part.pos.cell!==null).length;
+    const solved=pieces.every(part=>part.pos.cell===part.id);
     get('progress').value=count;
-    get('.progress').textContent=count===total?'Geschafft! Alle 100 Teile liegen richtig.':count+' von 100 Teilen eingesetzt';
-    if(count===total && !notified) {
+    get('.progress').textContent=solved?'Geschafft! Alle 100 Teile liegen richtig.':count===total?'Alle 100 Felder sind belegt, aber noch liegt nicht jedes Teil richtig.':count+' von 100 Feldern belegt';
+    next.hidden=!solved;
+    if(solved && !wasSolved) fireworks();
+    wasSolved=solved;
+    if(solved && !notified) {
       notified=true;
-      if(p.endpoint)send();
-      else delivery.textContent='Für dieses Puzzle ist keine Benachrichtigung eingerichtet.';
+      send();
     }
   }
-let eventId;async function send(){delivery.textContent='Abschlussmeldung wird gesendet …';try{eventId ??= crypto.randomUUID();const r=await fetch(p.endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+p.token},body:JSON.stringify({event:'puzzle.completed',id:eventId}),signal:AbortSignal.timeout(15000),redirect:'error'});if(!r.ok)throw Error();delivery.textContent='Abschlussmeldung zugestellt.'}catch{delivery.textContent='Der Versand wurde nicht bestätigt.';const b=document.createElement('button');b.textContent='Erneut senden';b.onclick=send;delivery.append(b)}}refresh()}
+  // Feuerwerk über der ganzen Seite. Es blockiert keine Eingaben und verschwindet von selbst.
+  function fireworks() {
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const canvas=document.createElement('canvas'), c=canvas.getContext('2d');
+    if(!c) return;
+    canvas.setAttribute('aria-hidden','true');
+    canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10';
+    document.body.append(canvas);
+    const ratio=devicePixelRatio||1;
+    canvas.width=innerWidth*ratio; canvas.height=innerHeight*ratio;
+    c.scale(ratio,ratio);
+    const colors=['#46e9ce','#ff565b','#ffd166','#ecf6f1','#7aa7ff','#ff8fd1'];
+    const rockets=[], sparks=[], start=performance.now(), launchFor=6000;
+    let last=start, nextLaunch=start;
+    const burst=(x,y)=>{
+      const color=colors[Math.floor(Math.random()*colors.length)], n=70+Math.floor(Math.random()*40);
+      for(let i=0;i<n;i++) {
+        const a=Math.random()*2*Math.PI, v=1.5+Math.random()*4.5;
+        sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,color});
+      }
+    };
+    const frame=now=>{
+      const dt=Math.min(3,(now-last)/16.7); last=now;
+      if(now-start<launchFor && now>=nextLaunch) {
+        rockets.push({x:innerWidth*(.15+Math.random()*.7),y:innerHeight,vy:-(8+Math.random()*4),top:innerHeight*(.15+Math.random()*.35)});
+        nextLaunch=now+250+Math.random()*450;
+      }
+      c.globalCompositeOperation='destination-out';
+      c.fillStyle='rgba(0,0,0,.25)';
+      c.fillRect(0,0,innerWidth,innerHeight);
+      c.globalCompositeOperation='lighter';
+      for(let i=rockets.length-1;i>=0;i--) {
+        const r=rockets[i];
+        r.y+=r.vy*dt;
+        c.fillStyle='#ffd166'; c.fillRect(r.x-1.5,r.y,3,8);
+        if(r.y<=r.top) {burst(r.x,r.y); rockets.splice(i,1)}
+      }
+      for(let i=sparks.length-1;i>=0;i--) {
+        const s=sparks[i];
+        s.x+=s.vx*dt; s.y+=s.vy*dt; s.vy+=.06*dt; s.vx*=.99; s.life-=.014*dt;
+        if(s.life<=0) {sparks.splice(i,1); continue}
+        c.globalAlpha=s.life; c.fillStyle=s.color;
+        c.beginPath(); c.arc(s.x,s.y,2,0,2*Math.PI); c.fill();
+      }
+      c.globalAlpha=1;
+      if(now-start<launchFor || rockets.length || sparks.length) requestAnimationFrame(frame);
+      else canvas.remove();
+    };
+    requestAnimationFrame(frame);
+  }
+  // DEV-START (Entwicklermodus: nur mit ?dev in der Adresse aktiv. Zum Entfernen alles von DEV-START bis DEV-END löschen.)
+  if(new URLSearchParams(location.search).has('dev')) {
+    const solve=document.createElement('button');
+    solve.textContent='Dev: Alle Teile lösen';
+    get('.tools').append(solve);
+    solve.onclick=()=>{
+      if(active) return;
+      const moves=pieces.filter(part=>part.pos.cell!==part.id).map(part=>({part,from:part.pos,to:{x:part.x-500,y:part.y-500,cell:part.id}}));
+      const start=performance.now(), duration=900;
+      game.style.pointerEvents='none';
+      const step=now=>{
+        const t=Math.min(1,(now-start)/duration), e=1-Math.pow(1-t,3);
+        for(const {part,from,to} of moves) position(part,{x:from.x+(to.x-from.x)*e,y:from.y+(to.y-from.y)*e});
+        if(t<1) return requestAnimationFrame(step);
+        for(const {part,from,to} of moves) {
+          loose.append(part.node);
+          history.push({part,before:from,after:to});
+          apply(part,to);
+        }
+        future.length=0;
+        game.style.pointerEvents='';
+        refresh();
+      };
+      requestAnimationFrame(step);
+    };
+  }
+  // DEV-END
+
+// Abschlussmeldung direkt an ntfy. Die Adresse steht im öffentlichen Quelltext. Zum Verbergen sie über packen.py in den Tresor legen (p.endpoint hat Vorrang).
+const NTFY='https://ntfy.sh/lebensalter_0815';
+let eventId;async function send(){delivery.textContent='Abschlussmeldung wird gesendet …';try{eventId ??= crypto.randomUUID();const r=await fetch((p.endpoint||NTFY).replace(/\/+$/,'')+'/'+eventId,{method:'POST',headers:{'Content-Type':'text/plain; charset=utf-8'},body:'Das Puzzle wurde gelöst.',signal:AbortSignal.timeout(15000),redirect:'error'});if(!r.ok)throw Error();delivery.textContent='Abschlussmeldung zugestellt.'}catch{delivery.textContent='Der Versand wurde nicht bestätigt.';const b=document.createElement('button');b.textContent='Erneut senden';b.onclick=send;delivery.append(b)}}refresh()}
 function drawCover(){
 const c=document.querySelector('#art').getContext('2d');
 if(!c)return;
