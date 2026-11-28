@@ -1,0 +1,281 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Lebensrätsel</title>
+<style>
+:root{color-scheme:dark;--ink:#ecf6f1;--muted:#a1bdb8;--mint:#46e9ce;--line:#315b5c;--night:#071d22;--red:#ff565b;font:16px/1.5 "Inter",system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 12% 12%,#103538 0,transparent 48%),var(--night)}main{max-width:1512px;margin:auto;padding:22px clamp(18px,4vw,76px)}header{display:flex;align-items:center;gap:14px;font-size:1.45rem;font-weight:720;letter-spacing:-.055em}header svg{width:32px;height:32px;stroke:var(--red);fill:none;stroke-width:2}header:after{content:"";height:1px;background:linear-gradient(90deg,var(--red),#31585b);flex:1}header small{order:1;color:var(--muted);font:500 .88rem monospace;letter-spacing:.02em}article{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:8%;margin:clamp(36px,8vh,90px) 0}#art{display:block;width:100%;height:auto;border-radius:18px;border:1px solid var(--line)}h1{font-size:clamp(3.15rem,6.7vw,7rem);font-weight:680;letter-spacing:-.073em;line-height:.99;margin:0 0 24px;text-wrap:balance}article h1 span{color:var(--mint)}p{color:var(--muted);max-width:44ch}form{max-width:380px;margin-top:32px}label{font-size:.9rem;display:block;margin-bottom:7px}input,button{font:inherit;border-radius:8px;padding:12px 16px}input{display:block;width:100%;background:#081d21;color:var(--ink);border:1px solid #5e8987}button{border:1px solid var(--line);background:#113137;color:var(--ink);font-weight:600;cursor:pointer}form button{width:100%;margin:12px 0;background:var(--mint);color:#062b2c;border-color:transparent}button:hover:enabled{filter:brightness(1.16)}button:disabled{color:#8ca3a3;cursor:default;opacity:.7}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--mint);outline-offset:3px}#error{min-height:1.5em;color:#ffc0b6}#game{margin:40px 0 24px}#game h1{font-size:clamp(2.7rem,5.2vw,5.5rem);margin-bottom:18px}.tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:20px 0 16px}.progress{font:550 .95rem monospace;color:var(--ink)}progress{accent-color:var(--mint);flex:1;min-width:75px;max-width:420px;height:7px;margin:0 auto 0 8px;border:0;border-radius:8px;background:#193d42}progress::-webkit-progress-bar{background:#193d42;border-radius:8px}progress::-webkit-progress-value{background:var(--mint);border-radius:8px}.tools button{font-size:.9rem;padding:9px 15px}.undo:enabled{border-color:var(--red)}.table-scroll{overflow:auto;max-height:82vh;border:1px solid #377171;border-radius:14px;background:#0b3036}.board{display:block;width:100%;min-width:980px;height:auto;aspect-ratio:var(--table-ratio,1.37)}.piece{stroke:#254448;stroke-width:1.5;stroke-linejoin:round;cursor:grab;touch-action:none}.piece[data-held],.piece:focus-visible{stroke:#ff6969;stroke-width:5;outline:none}.piece[data-held]{cursor:grabbing}.piece[aria-disabled=true]{cursor:default}.delivery{color:var(--mint);margin:10px 0}.delivery button{margin-left:12px}details{color:var(--muted);margin-top:12px}summary{cursor:pointer}footer{border-top:1px solid var(--line);padding:12px 0;color:var(--muted);font-size:.88rem}@media(max-width:700px){article{grid-template-columns:1fr;gap:28px;margin:30px 0}#art{height:155px;object-fit:cover}form{max-width:none}#game{margin-top:30px}.tools progress{max-width:none}.tools .undo{margin-left:auto}header small{font-size:.77rem}}@media(max-width:480px){.tools .progress{width:65%}.tools .undo{margin-left:0}.tools progress{margin:0}}
+
+</style><main><header><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 5h9c-2-6 9-6 7 0h7v9c6-2 6 9 0 7v7h-9c2-6-9-6-7 0H4v-8c6 2 6-9 0-7z"/></svg>Lebensrätsel<small id="edition"></small></header><article id="gate"><canvas id="art" width="520" height="560" aria-hidden="true"></canvas><section><h1>Welcher KPI<br><span>bin ich?</span></h1><p>Ich steige einmal im Jahr um eins, selbst wenn dein Laptop zugeklappt ist und du mit einem Cocktail im Pool liegst.</p><form><label for="word">Deine Antwort</label><input id="word" type="text" required autocomplete="off" spellcheck="false"><button type="submit" disabled>Puzzle öffnen</button><div id="error" role="status">Zum Spielen die HTML-Datei herunterladen und direkt im Browser öffnen. In einer Dateivorschau kann JavaScript gesperrt sein.</div></form></section></article><section id="game" hidden></section><footer>Ein digitales Legespiel</footer></main><script>
+const vault=__VAULT__, bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+const form=document.querySelector('form');
+const field=document.querySelector('#word');
+const gate=document.querySelector('#gate');
+const game=document.querySelector('#game');
+const message=document.querySelector('#error');
+const submit=form.querySelector('button');
+
+async function unlock(event) {
+  event.preventDefault();
+  if(submit.disabled)return;
+  submit.disabled=true;
+  message.textContent='Das Puzzle wird entschlüsselt …';
+  let phase='prepare';
+  try {
+    const answer=field.value.trim().normalize('NFC').toLowerCase();
+    const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(answer),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(vault.s),iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+    phase='decrypt';
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(vault.i)},key,bytes(vault.c));
+    phase='game';
+    play(JSON.parse(new TextDecoder().decode(plain)));
+    field.value='';
+    gate.remove();
+  } catch(err) {
+    game.hidden=true;
+    message.textContent=phase==='decrypt' && err.name==='OperationError'
+      ? 'Das war noch nicht die gesuchte Antwort. Versuch es noch einmal.'
+      : 'Das Puzzle konnte nicht gestartet werden. Öffne die heruntergeladene Datei in einem aktuellen Browser.';
+  } finally {
+    submit.disabled=false;
+  }
+}
+form.onsubmit=unlock;
+if(globalThis.crypto?.subtle) {
+  message.textContent='';
+  submit.disabled=false;
+} else {
+  message.textContent='Die Entschlüsselung ist hier nicht verfügbar. Öffne die Datei direkt im Browser oder verwende die HTTPS-Adresse der Webseite.';
+}
+const side = 10;
+const total = side * side;
+const unit = 100;
+
+function svgNode(tag, attrs = {}) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  return node;
+}
+
+// Jede Innenkante gehört beiden Teilen. Rückwärts gelesen werden auch
+// die beiden Kontrollpunkte jedes Béziersegments vertauscht.
+function makeEdge(start, end, isBorder) {
+  if (isBorder) return {forward:'L'+end, backward:'L'+start};
+  const between = (lo, hi) => lo + Math.random() * (hi-lo);
+  const center = between(.43,.57);
+  const sign = Math.random() < .5 ? -1 : 1;
+  const height = sign * between(.15,.265);
+  const neck = between(.035,.07);
+  const left = between(.105,.17), right = between(.105,.17);
+  const lean = between(-.05,.05);
+  const shoulderL = between(-.055,.055), shoulderR = between(-.055,.055);
+  const waist = between(.12,.24), round = between(.48,.66);
+  const dx = end[0]-start[0], dy = end[1]-start[1];
+  const point = (u,v) => [+(start[0]+dx*u-dy*v).toFixed(3), +(start[1]+dy*u+dx*v).toFixed(3)];
+  const head = (u,v) => point(center + u + lean*v, height*v);
+  const segments = [
+    [start,point(.14,shoulderL),head(-neck,-.19),head(-neck,waist)],
+    [head(-neck,waist),head(-neck,.34),head(-left,round-.2),head(-left,round)],
+    [head(-left,round),head(-left,round+.23),head(-left*.64,1),head(0,1)],
+    [head(0,1),head(right*.64,1),head(right,round+.23),head(right,round)],
+    [head(right,round),head(right,round-.2),head(neck,.34),head(neck,waist)],
+    [head(neck,waist),head(neck,-.19),point(.86,shoulderR),end]
+  ];
+  return {
+    forward: segments.map(([a,b,c,d]) => 'C'+[b,c,d].join(' ')).join(''),
+    backward: segments.slice().reverse().map(([a,b,c,d]) => 'C'+[c,b,a].join(' ')).join('')
+  };
+}
+
+function makeShapes() {
+  const offset = () => (Math.random()-.5)*unit*.12;
+  const corners = Array.from({length:side+1}, (_,r) =>
+    Array.from({length:side+1}, (_,c) => [
+      c*unit + (c > 0 && c < side ? offset() : 0),
+      r*unit + (r > 0 && r < side ? offset() : 0)
+    ]));
+  const horizontal = corners.map((row,r) => row.slice(0,side).map((p,c) =>
+    makeEdge(p,row[c+1],r === 0 || r === side)));
+  const vertical = corners.slice(0,side).map((row,r) => row.map((p,c) =>
+    makeEdge(p,corners[r+1][c],c === 0 || c === side)));
+  return Array.from({length:total}, (_,i) => {
+    const r = Math.floor(i/side), c = i%side;
+    return 'M'+corners[r][c]+horizontal[r][c].forward+vertical[r][c+1].forward+
+      horizontal[r+1][c].backward+vertical[r][c].backward+'Z';
+  });
+}
+
+function play(p) {
+  game.hidden = false;
+  game.innerHTML = `<h1 tabindex="-1"></h1>
+    <p>Zieh ein Teil in die Nähe seines Felds. Sobald die türkisfarbene Kontur erscheint, kannst du loslassen.</p>
+    <div class="tools"><span class="progress" role="status"></span><progress aria-label="Spielfortschritt" max="100" value="0"></progress><button class="undo">Rückgängig</button><button class="redo">Wiederholen</button></div>
+    <div class="table-scroll"><svg class="board" viewBox="-1640 -820 3280 1640" preserveAspectRatio="none" role="group" aria-label="Puzzletisch mit 100 Teilen"></svg></div>
+    <details><summary>Bedienung</summary><p>Auf kleinen Bildschirmen kannst du den Tisch über eine freie Stelle verschieben. Mit der Tastatur wählst du ein Teil per Tab und hebst es mit Enter auf. Pfeiltasten bewegen es, mit Umschalt in größeren Schritten. Enter legt es ab, Escape bricht ab.</p></details>
+    <div class="delivery" role="status"></div>`;
+  const get = selector => game.querySelector(selector);
+  const board = get('.board'), undo = get('.undo'), redo = get('.redo');
+  const delivery = get('.delivery');
+  get('h1').textContent=p.heading;
+  document.querySelector('#edition').textContent=p.edition;
+  get('h1').focus();
+  board.style.setProperty('--table-ratio',String(2*p.aspect));
+  const defs = svgNode('defs');
+  const motif = svgNode('pattern',{id:'motif',width:1000,height:1000,patternUnits:'userSpaceOnUse'});
+  motif.append(svgNode('image',{href:p.image,width:1000,height:1000,preserveAspectRatio:'none'}));
+  const grid = svgNode('pattern',{id:'grid',width:100,height:100,patternUnits:'userSpaceOnUse'});
+  grid.append(svgNode('path',{d:'M0 100V0H100',fill:'none',stroke:'#27575b','stroke-width':2}));
+  defs.append(motif,grid);
+  board.append(defs,svgNode('rect',{x:-1640,y:-820,width:3280,height:1640,fill:'#0b3036'}),
+    svgNode('rect',{x:-500,y:-500,width:1000,height:1000,fill:'#0b242a'}),
+    svgNode('rect',{x:-500,y:-500,width:1000,height:1000,fill:'url(#grid)',stroke:'#529598','stroke-width':4}));
+  const fitted = svgNode('g'), loose = svgNode('g');
+  const guide=svgNode('path',{transform:'translate(-500 -500)',fill:'#36deca', 'fill-opacity':.26,stroke:'#69ffe8','stroke-width':4,'pointer-events':'none','aria-hidden':'true',visibility:'hidden'});
+  board.append(fitted,guide,loose);
+
+  const slots = [];
+  for (let r=0; r<10; r++) for (let c=0; c<20; c++) {
+    const x=(c-9.5)*160, y=(r-4.5)*160;
+    if (Math.abs(x)>600 || Math.abs(y)>600) slots.push({x,y});
+  }
+  for(let i=slots.length-1; i>0; i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [slots[i],slots[j]]=[slots[j],slots[i]];
+  }
+  const viewport = get('.table-scroll');
+  let panFrame = 0;
+  function pan() {
+    if (!active || active.pointer === null) return;
+    const bounds = viewport.getBoundingClientRect();
+    const speed = (v, low, high) => v < low+32 ? -10 : v > high-32 ? 10 : 0;
+    const previousX=viewport.scrollLeft, previousY=viewport.scrollTop;
+    viewport.scrollBy(speed(active.clientX,bounds.left,bounds.right),speed(active.clientY,bounds.top,bounds.bottom));
+    if(viewport.scrollLeft!==previousX || viewport.scrollTop!==previousY) {
+      const pt=boardPoint(active);
+      move(pt.x+active.dx,pt.y+active.dy);
+    }
+    panFrame=requestAnimationFrame(pan);
+  }
+  const shapes=makeShapes(), history=[], future=[];
+  let active=null, notified=false;
+  const pieces = slots.slice(0,total).map((slot,id)=>{
+    const x=(id%side+.5)*unit, y=(Math.floor(id/side)+.5)*unit;
+    const node=svgNode('path',{d:shapes[id],fill:'url(#motif)',class:'piece',role:'button',tabindex:0,'aria-label':'Puzzleteil '+(id+1)});
+    const part={node, x, y, pos:{x:slot.x+(Math.random()-.5)*8,y:slot.y+(Math.random()-.5)*8,locked:false}};
+    loose.append(node);
+    position(part,part.pos);
+    node.onpointerdown=e=>{
+      if (active || part.pos.locked || e.button!==0) return;
+      e.preventDefault();
+      const pt=boardPoint(e);
+      begin(part,e.pointerId);
+      active.dx=part.pos.x-pt.x;
+      active.dy=part.pos.y-pt.y;
+      active.clientX=e.clientX; active.clientY=e.clientY;
+      panFrame=requestAnimationFrame(pan);
+      node.setPointerCapture(e.pointerId);
+    };
+    function track(e) {
+      active.clientX=e.clientX; active.clientY=e.clientY;
+      const pt=boardPoint(e);
+      move(pt.x+active.dx,pt.y+active.dy);
+    }
+    node.onpointermove=e=>{if(active?.part===part && active.pointer===e.pointerId)track(e)};
+    node.onpointerup=e=>{
+      if(active?.part!==part || active.pointer!==e.pointerId)return;
+      track(e);
+      finish(true);
+    };
+    node.onpointercancel=node.onlostpointercapture=e=>{
+      if(active?.part===part && active.pointer===e.pointerId) finish(false);
+    };
+    node.onkeydown=e=>{
+      if(part.pos.locked || (active && (active.part!==part || active.pointer!==null)))return;
+      if(e.key==='Enter' || e.key===' ') {
+        e.preventDefault(); if(e.repeat)return;
+        if(active) finish(true); else {begin(part,null);node.focus()}
+      } else if(active && e.key==='Escape'){e.preventDefault();finish(false)}
+      else if(active && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
+        e.preventDefault();
+        const step=e.shiftKey?100:10;
+        move(active.to.x+step*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),active.to.y+step*((e.key==='ArrowDown')-(e.key==='ArrowUp')));
+      }
+    };
+    node.onblur=()=>{if(active?.part===part && active.pointer===null)finish(false)};
+    return part;
+  });
+  function boardPoint(e) {
+    return new DOMPoint(e.clientX,e.clientY).matrixTransform(board.getScreenCTM().inverse());
+  }
+  function position(part,pos) {
+    part.node.setAttribute('transform','translate('+(pos.x-part.x)+' '+(pos.y-part.y)+')');
+  }
+  function begin(part,pointer) {
+    loose.append(part.node);
+    active={part,pointer,to:{...part.pos}};
+    guide.setAttribute('d',part.node.getAttribute('d'));
+    part.node.setAttribute('data-held','yes');
+    refresh();
+  }
+  function canSnap(part, pos) {
+    const reach=unit*.75;
+    return Math.abs(pos.x-(part.x-500))<=reach && Math.abs(pos.y-(part.y-500))<=reach;
+  }
+  function move(x,y) {
+    active.to={x:Math.max(-1550,Math.min(1550,x)),y:Math.max(-730,Math.min(730,y)),locked:false};
+    position(active.part,active.to);
+    guide.setAttribute('visibility',canSnap(active.part,active.to)?'visible':'hidden');
+  }
+  function apply(part,pos) {
+    part.pos=pos;
+    (pos.locked?fitted:loose).append(part.node);
+    part.node.setAttribute('tabindex',pos.locked?-1:0);
+    part.node.setAttribute('aria-disabled',pos.locked);
+    position(part,pos);
+  }
+  function finish(commit) {
+    cancelAnimationFrame(panFrame);
+    const {part,to}=active;
+    active=null;
+    guide.setAttribute('visibility','hidden');
+    part.node.removeAttribute('data-held');
+    if(commit && Math.hypot(to.x-part.pos.x,to.y-part.pos.y)>.01) {
+      const tx=part.x-500, ty=part.y-500;
+      const next=canSnap(part,to)?{x:tx,y:ty,locked:true}:to;
+      history.push({part,before:part.pos,after:next});
+      future.length=0;
+      apply(part,next);
+    } else position(part,part.pos);
+    refresh();
+  }
+  function replay(from,to,key) {
+    if(active || !from.length)return;
+    const action=from.pop();
+    apply(action.part,action[key]);
+    to.push(action);
+    refresh();
+  }
+  undo.onclick=()=>replay(history,future,'before');
+  redo.onclick=()=>replay(future,history,'after');
+  function refresh() {
+    undo.disabled=!!active || !history.length;
+    redo.disabled=!!active || !future.length;
+    const count=pieces.filter(part=>part.pos.locked).length;
+    get('progress').value=count;
+    get('.progress').textContent=count===total?'Geschafft! Alle 100 Teile liegen richtig.':count+' von 100 Teilen eingesetzt';
+    if(count===total && !notified) {
+      notified=true;
+      if(p.endpoint)send();
+      else delivery.textContent='Für dieses Puzzle ist keine Benachrichtigung eingerichtet.';
+    }
+  }
+let eventId;async function send(){delivery.textContent='Abschlussmeldung wird gesendet …';try{eventId ??= crypto.randomUUID();const r=await fetch(p.endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+p.token},body:JSON.stringify({event:'puzzle.completed',id:eventId}),signal:AbortSignal.timeout(15000),redirect:'error'});if(!r.ok)throw Error();delivery.textContent='Abschlussmeldung zugestellt.'}catch{delivery.textContent='Der Versand wurde nicht bestätigt.';const b=document.createElement('button');b.textContent='Erneut senden';b.onclick=send;delivery.append(b)}}refresh()}
+function drawCover(){
+const c=document.querySelector('#art').getContext('2d');
+if(!c)return;
+c.fillStyle='#08282e';c.fillRect(0,0,520,560);
+for(let i=0;i<520;i+=26){for(let j=0;j<560;j+=26){c.fillStyle='#265054';c.fillRect(i,j,1.5,1.5)}}
+for(let n=0;n<84;n++){c.beginPath();for(let k=0;k<=360;k++){
+  const a=k*Math.PI/180, r=44+2.8*n+16*Math.sin(3*a+.023*n)+9*Math.sin(5*a-.035*n);
+  const x=260+1.13*r*Math.cos(a), y=280+.76*r*Math.sin(a)+29*Math.cos(2*a+.018*n);
+  if(k)c.lineTo(x,y);else c.moveTo(x,y)
+}c.strokeStyle=n===43?'#ff565b':n%5===0?'#36deca':'#267b7d';c.lineWidth=n===43?3:1;c.stroke()}
+}
+try { drawCover(); } catch { /* Das Titelbild ist für das Spiel optional. */ }
+</script></html>
