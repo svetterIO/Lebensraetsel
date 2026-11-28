@@ -160,6 +160,9 @@ function play(p) {
     const part={node, x, y, pos:{x:slot.x+(Math.random()-.5)*8,y:slot.y+(Math.random()-.5)*8,locked:false}};
     loose.append(node);
     position(part,part.pos);
+    node.addEventListener('touchstart', event=>{
+      if(!part.pos.locked && event.cancelable) event.preventDefault();
+    },{passive:false});
     node.onpointerdown=e=>{
       if (active || part.pos.locked || e.button!==0) return;
       e.preventDefault();
@@ -169,21 +172,7 @@ function play(p) {
       active.dy=part.pos.y-pt.y;
       active.clientX=e.clientX; active.clientY=e.clientY;
       panFrame=requestAnimationFrame(pan);
-      node.setPointerCapture(e.pointerId);
-    };
-    function track(e) {
-      active.clientX=e.clientX; active.clientY=e.clientY;
-      const pt=boardPoint(e);
-      move(pt.x+active.dx,pt.y+active.dy);
-    }
-    node.onpointermove=e=>{if(active?.part===part && active.pointer===e.pointerId)track(e)};
-    node.onpointerup=e=>{
-      if(active?.part!==part || active.pointer!==e.pointerId)return;
-      track(e);
-      finish(true);
-    };
-    node.onpointercancel=node.onlostpointercapture=e=>{
-      if(active?.part===part && active.pointer===e.pointerId) finish(false);
+      board.setPointerCapture(e.pointerId);
     };
     node.onkeydown=e=>{
       if(part.pos.locked || (active && (active.part!==part || active.pointer!==null)))return;
@@ -200,6 +189,23 @@ function play(p) {
     node.onblur=()=>{if(active?.part===part && active.pointer===null)finish(false)};
     return part;
   });
+  function trackPointer(event) {
+    active.clientX=event.clientX;
+    active.clientY=event.clientY;
+    const pt=boardPoint(event);
+    move(pt.x+active.dx,pt.y+active.dy);
+  }
+  board.onpointermove=event=>{
+    if(active?.pointer===event.pointerId) trackPointer(event);
+  };
+  board.onpointerup=event=>{
+    if(active?.pointer!==event.pointerId)return;
+    trackPointer(event);
+    finish(true);
+  };
+  board.onpointercancel=board.onlostpointercapture=event=>{
+    if(event.target===board && active?.pointer===event.pointerId) finish(false);
+  };
   function boardPoint(e) {
     return new DOMPoint(e.clientX,e.clientY).matrixTransform(board.getScreenCTM().inverse());
   }
