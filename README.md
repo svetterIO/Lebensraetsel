@@ -9,13 +9,13 @@ Python 3 und die Pakete cryptography und Pillow werden nur zum Erstellen gebrauc
     python -m pip install cryptography pillow
     python packen.py /pfad/zu/meinem-bild.jpg
 
-Ein PNG oder JPEG verwenden. Das Spielfeld übernimmt das Seitenverhältnis des Bildes. Die gewünschte Rätselantwort eingeben. Die Relay-Adresse kann für einen ersten Test leer bleiben. Das Skript ersetzt docs/index.html. Originalbild und Zugangsdaten außerhalb des Repositorys aufbewahren. Ein bereits eingechecktes Original bleibt in der Git-Historie sichtbar.
+Ein PNG oder JPEG verwenden. Das Spielfeld übernimmt das Seitenverhältnis des Bildes. Die gewünschte Rätselantwort und danach ein Codewort vom Autor eingeben. Beides zusammen öffnet das Spiel, so löst niemand das Rätsel allein durch Raten der Antwort. Die Relay-Adresse kann für einen ersten Test leer bleiben. Das Skript ersetzt docs/index.html. Originalbild und Zugangsdaten außerhalb des Repositorys aufbewahren. Ein bereits eingechecktes Original bleibt in der Git-Historie sichtbar.
 
 ## GitHub Pages
 
 Nur den Ordner docs mit der erzeugten index.html in den main-Branch des gewünschten Repositorys hochladen. In Settings → Pages „Deploy from a branch“, „main“ und „/docs“ auswählen und speichern. Für das Repository ist der Name lebensraetsel vorgesehen.
 
-Die öffentliche Datei enthält den Startbildschirm, den Spielcode und den verschlüsselten Inhalt. Das Codewort wird lokal mit PBKDF2-SHA-256, 600.000 Iterationen und zufälligem Salt verarbeitet. AES-256-GCM schützt das Motiv und die Relay-Konfiguration. Die Antwort lässt sich aus der öffentlichen Frage erraten. Dieser Schutz ist für eine Überraschung gedacht. Wer das Codewort kennt, kann das Bild und das Relay-Token nach dem Öffnen auslesen.
+Die öffentliche Datei enthält den Startbildschirm, den Spielcode und den verschlüsselten Inhalt. Antwort und Codewort werden lokal (durch ein Nullzeichen getrennt) mit PBKDF2-SHA-256, 600.000 Iterationen und zufälligem Salt verarbeitet. Ein Tresor ohne Codewort (älteres Format) öffnet weiter nur mit der Antwort. Nach dem ersten richtigen Öffnen merkt sich der Browser Antwort und Codewort im lokalen Speicher, damit sie beim nächsten Besuch nicht erneut eingegeben werden müssen. Das gilt nur für diesen Browser und diese Adresse. Wer Zugriff auf das Gerät hat, kann sie dort im Klartext lesen. AES-256-GCM schützt das Motiv und die Relay-Konfiguration. Die Antwort lässt sich aus der öffentlichen Frage erraten, das Codewort nicht. Dieser Schutz ist für eine Überraschung gedacht. Wer beides kennt, kann das Bild und das Relay-Token nach dem Öffnen auslesen.
 
 ## Abschlussmeldung einrichten
 

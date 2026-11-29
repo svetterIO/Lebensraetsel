@@ -1,52 +1,91 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Lebensrätsel</title>
 <style>
 :root{color-scheme:dark;--ink:#ecf6f1;--muted:#a1bdb8;--mint:#46e9ce;--line:#315b5c;--night:#071d22;--red:#ff565b;font:16px/1.5 "Inter",system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 12% 12%,#103538 0,transparent 48%),var(--night)}main{max-width:1512px;margin:auto;padding:22px clamp(18px,4vw,76px)}header{display:flex;align-items:center;gap:14px;font-size:1.45rem;font-weight:720;letter-spacing:-.055em}header svg{width:32px;height:32px;stroke:var(--red);fill:none;stroke-width:2}header:after{content:"";height:1px;background:linear-gradient(90deg,var(--red),#31585b);flex:1}header small{order:1;color:var(--muted);font:500 .88rem monospace;letter-spacing:.02em}article{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:8%;margin:clamp(36px,8vh,90px) 0}#art{display:block;width:100%;height:auto;border-radius:18px;border:1px solid var(--line)}h1{font-size:clamp(3.15rem,6.7vw,7rem);font-weight:680;letter-spacing:-.073em;line-height:.99;margin:0 0 24px;text-wrap:balance}article h1 span{color:var(--mint)}p{color:var(--muted);max-width:44ch}form{max-width:380px;margin-top:32px}label{font-size:.9rem;display:block;margin-bottom:7px}input,button{font:inherit;border-radius:8px;padding:12px 16px}input{display:block;width:100%;background:#081d21;color:var(--ink);border:1px solid #5e8987}button{border:1px solid var(--line);background:#113137;color:var(--ink);font-weight:600;cursor:pointer}form button{width:100%;margin:12px 0;background:var(--mint);color:#062b2c;border-color:transparent}button:hover:enabled{filter:brightness(1.16)}button:disabled{color:#8ca3a3;cursor:default;opacity:.7}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--mint);outline-offset:3px}#error{min-height:1.5em;color:#ffc0b6}#game{margin:40px 0 24px}#game h1{font-size:clamp(2.7rem,5.2vw,5.5rem);margin-bottom:18px}.tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:20px 0 16px}.progress{font:550 .95rem monospace;color:var(--ink)}progress{accent-color:var(--mint);flex:1;min-width:75px;max-width:420px;height:7px;margin:0 auto 0 8px;border:0;border-radius:8px;background:#193d42}progress::-webkit-progress-bar{background:#193d42;border-radius:8px}progress::-webkit-progress-value{background:var(--mint);border-radius:8px}.tools button{font-size:.9rem;padding:9px 15px}.undo:enabled{border-color:var(--red)}.table-scroll{overflow:auto;max-height:82vh;border:1px solid #377171;border-radius:14px;background:#0b3036}.board{display:block;width:100%;min-width:980px;height:auto;aspect-ratio:var(--table-ratio,1.37)}.piece{stroke:#254448;stroke-width:1.5;stroke-linejoin:round;cursor:grab;touch-action:none}.piece[data-held],.piece:focus-visible{stroke:#ff6969;stroke-width:5;outline:none}.piece[data-held]{cursor:grabbing}.piece[aria-disabled=true]{cursor:default}.delivery{color:var(--mint);margin:10px 0}.delivery button{margin-left:12px}details{color:var(--muted);margin-top:12px}summary{cursor:pointer}footer{border-top:1px solid var(--line);padding:12px 0;color:var(--muted);font-size:.88rem}@media(max-width:700px){article{grid-template-columns:1fr;gap:28px;margin:30px 0}#art{height:155px;object-fit:cover}form{max-width:none}#game{margin-top:30px}.tools progress{max-width:none}.tools .undo{margin-left:auto}header small{font-size:.77rem}}@media(max-width:480px){.tools .progress{width:65%}.tools .undo{margin-left:0}.tools progress{margin:0}}
+.step{color:var(--mint);font:600 .95rem monospace;letter-spacing:.08em;text-transform:uppercase;margin:0 0 14px}
 
-</style><main><header><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 5h9c-2-6 9-6 7 0h7v9c6-2 6 9 0 7v7h-9c2-6-9-6-7 0H4v-8c6 2 6-9 0-7z"/></svg>Lebensrätsel<small id="edition"></small></header><article id="gate"><canvas id="art" width="520" height="560" aria-hidden="true"></canvas><section><h1>Welcher KPI<br><span>bin ich?</span></h1><p>Ich steige einmal im Jahr um eins, selbst wenn dein Laptop zugeklappt ist und du mit einem Cocktail im Pool liegst.</p><form><label for="word">Deine Antwort</label><input id="word" type="text" required autocomplete="off" spellcheck="false"><button type="submit" disabled>Puzzle öffnen</button><div id="error" role="status">Zum Spielen die HTML-Datei herunterladen und direkt im Browser öffnen. In einer Dateivorschau kann JavaScript gesperrt sein.</div></form></section></article><section id="game" hidden></section><footer>Ein digitales Legespiel</footer></main><script>
+
+</style><main><header><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 5h9c-2-6 9-6 7 0h7v9c6-2 6 9 0 7v7h-9c2-6-9-6-7 0H4v-8c6 2 6-9 0-7z"/></svg>Lebensrätsel<small id="edition"></small></header><article id="gate"><canvas id="art" width="520" height="560" aria-hidden="true"></canvas><section><p class="step">Rätsel 1/8</p><h1>Welcher KPI<br><span>bin ich?</span></h1><p>Ich steige einmal im Jahr um eins, selbst wenn dein Laptop zugeklappt ist und du mit einem Cocktail im Pool liegst.</p><form><label for="word">Deine Antwort</label><input id="word" type="text" required autocomplete="off" spellcheck="false"><div id="codebox" hidden><label for="code" style="margin-top:14px">Codewort vom Autor</label><input id="code" type="text" autocomplete="off" spellcheck="false"></div><button type="submit" disabled>Antwort prüfen</button><div id="error" role="status">Zum Spielen die HTML-Datei herunterladen und direkt im Browser öffnen. In einer Dateivorschau kann JavaScript gesperrt sein.</div></form></section></article><section id="game" hidden></section><footer>Ein digitales Legespiel</footer></main><script>
 const vault=__VAULT__, bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 const form=document.querySelector('form');
 const field=document.querySelector('#word');
+const codeField=document.querySelector('#code');
+// Neuere Tresore (v=2) brauchen zusätzlich das Codewort vom Autor. Ältere öffnen nur mit der Antwort.
+if(vault.v===2) {document.querySelector('#codebox').hidden=false; codeField.required=true;}
 const gate=document.querySelector('#gate');
 const game=document.querySelector('#game');
 const message=document.querySelector('#error');
 const submit=form.querySelector('button');
 
-async function unlock(event) {
-  event.preventDefault();
-  if(submit.disabled)return;
+// Nach richtigem Lösen merkt sich der Browser Antwort und Codewort (normalisiert, nur in diesem Browser). Ein neu gepackter Tresor hat ein neues Salt und beginnt wieder ohne gespeicherten Zugang.
+const ACCESS='lebensraetsel:'+vault.s+':zugang';
+const savedAccess=()=>{try{return localStorage.getItem(ACCESS)}catch{return null}};
+
+async function openVault(secret, remembered) {
   submit.disabled=true;
-  message.textContent='Das Puzzle wird entschlüsselt …';
-  let phase='prepare';
+  message.textContent=remembered?'Gespeicherter Zugang wird geprüft …':'Die Antwort wird geprüft …';
+  let phase='prepare', wrong=false;
   try {
-    const answer=field.value.trim().normalize('NFC').toLowerCase();
-    const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(answer),'PBKDF2',false,['deriveKey']);
+    const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),'PBKDF2',false,['deriveKey']);
     const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(vault.s),iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt']);
     phase='decrypt';
     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(vault.i)},key,bytes(vault.c));
     phase='game';
+    try {localStorage.setItem(ACCESS,secret)} catch {}
     play(JSON.parse(new TextDecoder().decode(plain)));
-    field.value='';
+    field.value=''; codeField.value='';
     gate.remove();
   } catch(err) {
     game.hidden=true;
-    message.textContent=phase==='decrypt' && err.name==='OperationError'
-      ? 'Das war noch nicht die gesuchte Antwort. Versuch es noch einmal.'
+    wrong=phase==='decrypt' && err.name==='OperationError';
+    if(remembered && wrong) {
+      // Gespeicherter Zugang passt nicht mehr: vergessen und normal nach der Antwort fragen.
+      try {localStorage.removeItem(ACCESS)} catch {}
+      message.textContent='';
+    } else message.textContent=wrong
+      ? (vault.v===2 ? 'Antwort oder Codewort stimmen noch nicht. Versuch es noch einmal.' : 'Das war noch nicht die gesuchte Antwort. Versuch es noch einmal.')
       : 'Das Puzzle konnte nicht gestartet werden. Öffne die heruntergeladene Datei in einem aktuellen Browser.';
   } finally {
     submit.disabled=false;
   }
 }
+async function unlock(event) {
+  event.preventDefault();
+  if(submit.disabled)return;
+  const normal=text=>text.trim().normalize('NFC').toLowerCase();
+  await openVault(vault.v===2 ? normal(field.value)+'\0'+normal(codeField.value) : normal(field.value), false);
+}
 form.onsubmit=unlock;
 if(globalThis.crypto?.subtle) {
   message.textContent='';
   submit.disabled=false;
+  const remembered=savedAccess();
+  if(typeof remembered==='string' && remembered) openVault(remembered,true);
 } else {
   message.textContent='Die Entschlüsselung ist hier nicht verfügbar. Öffne die Datei direkt im Browser oder verwende die HTTPS-Adresse der Webseite.';
 }
-const side = 10;
-const total = side * side;
-const unit = 100;
-
+// Genau TARGET Teile. Gewählt wird die Aufteilung in Spalten × Zeilen, deren Teile dem Bildformat nach am ehesten quadratisch sind.
+const TARGET = 500;
+// Der Tisch ist TABLE_W × TABLE_H Einheiten groß. Das Brett liegt als 1000 × 1000 in der Mitte.
+const TABLE_W = 3200, TABLE_H = 1700;
+let cols, rows, total, unitX, unitY;
+// Zufall für Formen und Ablageplätze. Mit gespeichertem Startwert (Seed) sieht das Puzzle nach dem Neuladen gleich aus.
+let rnd = Math.random;
+function seeded(seed) {
+  return () => {
+    seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function chooseGrid(aspect) {
+  let best = null;
+  for (let c = 1; c <= TARGET; c++) if (TARGET % c === 0) {
+    const r = TARGET / c, miss = Math.abs(Math.log(aspect * r / c));
+    if (!best || miss < best.miss) best = {c, r, miss};
+  }
+  cols = best.c; rows = best.r; total = TARGET; unitX = 1000 / cols; unitY = 1000 / rows;
+}
 function svgNode(tag, attrs = {}) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
@@ -57,9 +96,9 @@ function svgNode(tag, attrs = {}) {
 // die beiden Kontrollpunkte jedes Béziersegments vertauscht.
 function makeEdge(start, end, isBorder) {
   if (isBorder) return {forward:'L'+end, backward:'L'+start};
-  const between = (lo, hi) => lo + Math.random() * (hi-lo);
+  const between = (lo, hi) => lo + rnd() * (hi-lo);
   const center = between(.43,.57);
-  const sign = Math.random() < .5 ? -1 : 1;
+  const sign = rnd() < .5 ? -1 : 1;
   const height = sign * between(.15,.265);
   const neck = between(.035,.07);
   const left = between(.105,.17), right = between(.105,.17);
@@ -84,29 +123,29 @@ function makeEdge(start, end, isBorder) {
 }
 
 function makeShapes() {
-  const offset = () => (Math.random()-.5)*unit*.12;
-  const corners = Array.from({length:side+1}, (_,r) =>
-    Array.from({length:side+1}, (_,c) => [
-      c*unit + (c > 0 && c < side ? offset() : 0),
-      r*unit + (r > 0 && r < side ? offset() : 0)
+  const offset = () => (rnd()-.5)*Math.min(unitX,unitY)*.12;
+  const corners = Array.from({length:rows+1}, (_,r) =>
+    Array.from({length:cols+1}, (_,c) => [
+      c*unitX + (c > 0 && c < cols ? offset() : 0),
+      r*unitY + (r > 0 && r < rows ? offset() : 0)
     ]));
-  const horizontal = corners.map((row,r) => row.slice(0,side).map((p,c) =>
-    makeEdge(p,row[c+1],r === 0 || r === side)));
-  const vertical = corners.slice(0,side).map((row,r) => row.map((p,c) =>
-    makeEdge(p,corners[r+1][c],c === 0 || c === side)));
+  const horizontal = corners.map((row,r) => row.slice(0,cols).map((p,c) =>
+    makeEdge(p,row[c+1],r === 0 || r === rows)));
+  const vertical = corners.slice(0,rows).map((row,r) => row.map((p,c) =>
+    makeEdge(p,corners[r+1][c],c === 0 || c === cols)));
   return Array.from({length:total}, (_,i) => {
-    const r = Math.floor(i/side), c = i%side;
+    const r = Math.floor(i/cols), c = i%cols;
     return 'M'+corners[r][c]+horizontal[r][c].forward+vertical[r][c+1].forward+
       horizontal[r+1][c].backward+vertical[r][c].backward+'Z';
   });
 }
-
 function play(p) {
+  chooseGrid(p.aspect);
   game.hidden = false;
   game.innerHTML = `<h1 tabindex="-1"></h1>
     <p>Zieh ein Teil in die Nähe eines freien Felds. Sobald die türkisfarbene Kontur erscheint, kannst du loslassen. Jedes Teil passt in jedes Feld. Ob es richtig liegt, siehst du erst, wenn das ganze Bild stimmt.</p>
-    <div class="tools"><span class="progress" role="status"></span><progress aria-label="Spielfortschritt" max="100" value="0"></progress><button class="undo">Rückgängig</button><button class="redo">Wiederholen</button></div>
-    <div style="position:relative"><div class="table-scroll"><svg class="board" viewBox="-1640 -820 3280 1640" preserveAspectRatio="none" role="group" aria-label="Puzzletisch mit 100 Teilen"></svg></div>
+    <div class="tools"><span class="progress" role="status"></span><progress aria-label="Spielfortschritt" max="${total}" value="0"></progress><button class="undo">Rückgängig</button><button class="redo">Wiederholen</button></div>
+    <div style="position:relative"><div class="table-scroll"><svg class="board" viewBox="${-TABLE_W/2} ${-TABLE_H/2} ${TABLE_W} ${TABLE_H}" preserveAspectRatio="none" role="group" aria-label="Puzzletisch mit ${total} Teilen"></svg></div>
     <button class="next" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:16px 38px;font-size:1.25rem;background:var(--mint);color:#062b2c;border-color:transparent;box-shadow:0 10px 36px rgba(0,0,0,.55)" hidden>Weiter</button></div>
     <details><summary>Bedienung</summary><p>Auf kleinen Bildschirmen kannst du den Tisch über eine freie Stelle verschieben. Mit der Tastatur wählst du ein Teil per Tab und hebst es mit Enter auf. Pfeiltasten bewegen es, mit Umschalt in größeren Schritten. Enter legt es ab, Escape bricht ab.</p></details>
     <div class="delivery" role="status"></div>`;
@@ -116,30 +155,46 @@ function play(p) {
   get('h1').textContent=p.heading;
   document.querySelector('#edition').textContent=p.edition;
   get('h1').focus();
-  board.style.setProperty('--table-ratio',String(2*p.aspect));
+  board.style.setProperty('--table-ratio',String(p.aspect*TABLE_W/TABLE_H));
+  board.style.minWidth='2600px'; // Bei vielen kleinen Teilen scrollt der Tisch, damit sie groß genug bleiben.
   const defs = svgNode('defs');
   const motif = svgNode('pattern',{id:'motif',width:1000,height:1000,patternUnits:'userSpaceOnUse'});
   motif.append(svgNode('image',{href:p.image,width:1000,height:1000,preserveAspectRatio:'none'}));
-  const grid = svgNode('pattern',{id:'grid',width:100,height:100,patternUnits:'userSpaceOnUse'});
-  grid.append(svgNode('path',{d:'M0 100V0H100',fill:'none',stroke:'#27575b','stroke-width':2}));
+  const grid = svgNode('pattern',{id:'grid',x:-500,y:-500,width:unitX,height:unitY,patternUnits:'userSpaceOnUse'});
+  grid.append(svgNode('path',{d:'M0 '+unitY+'V0H'+unitX,fill:'none',stroke:'#27575b','stroke-width':1}));
   defs.append(motif,grid);
-  board.append(defs,svgNode('rect',{x:-1640,y:-820,width:3280,height:1640,fill:'#0b3036'}),
+  board.append(defs,svgNode('rect',{x:-TABLE_W/2,y:-TABLE_H/2,width:TABLE_W,height:TABLE_H,fill:'#0b3036'}),
     svgNode('rect',{x:-500,y:-500,width:1000,height:1000,fill:'#0b242a'}),
     svgNode('rect',{x:-500,y:-500,width:1000,height:1000,fill:'url(#grid)',stroke:'#529598','stroke-width':4}));
   const loose = svgNode('g');
   const guide=svgNode('path',{transform:'translate(-500 -500)',fill:'#36deca', 'fill-opacity':.26,stroke:'#69ffe8','stroke-width':4,'pointer-events':'none','aria-hidden':'true',visibility:'hidden'});
   board.append(guide,loose);
 
-  const slots = [];
-  for (let r=0; r<10; r++) for (let c=0; c<20; c++) {
-    const x=(c-9.5)*160, y=(r-4.5)*160;
-    if (Math.abs(x)>600 || Math.abs(y)>600) slots.push({x,y});
+  // Spielstand im Browser-Speicher. Ein neu gepackter Tresor (neues Salt) beginnt wieder von vorn.
+  const SAVE='lebensraetsel:'+vault.s;
+  const store={
+    read(){try{return JSON.parse(localStorage.getItem(SAVE))}catch{return null}},
+    write(value){try{localStorage.setItem(SAVE,JSON.stringify(value))}catch{}},
+    clear(){try{localStorage.removeItem(SAVE)}catch{}}
+  };
+  const saved=store.read();
+  const seed=Number.isInteger(saved?.seed)&&saved.seed>=0&&saved.seed<2**32?saved.seed:Math.floor(Math.random()*2**32);
+  rnd=seeded(seed);
+
+  // Lose Teile liegen verteilt rund um das Brett. Die Ablage wird dichter, bis genug Plätze da sind.
+  const slots = [], maxX = TABLE_W/2-90, maxY = TABLE_H/2-90;
+  for (let gap = Math.max(unitX,unitY)*1.3; slots.length < total*1.15 && gap > 12; gap *= .93) {
+    slots.length = 0;
+    for (let y=-maxY; y<=maxY; y+=gap) for (let x=-maxX; x<=maxX; x+=gap)
+      if (Math.abs(x)>560 || Math.abs(y)>560) slots.push({x:x+(rnd()-.5)*gap*.4,y:y+(rnd()-.5)*gap*.4});
   }
   for(let i=slots.length-1; i>0; i--) {
-    const j=Math.floor(Math.random()*(i+1));
+    const j=Math.floor(rnd()*(i+1));
     [slots[i],slots[j]]=[slots[j],slots[i]];
   }
   const viewport = get('.table-scroll');
+  viewport.scrollLeft=(viewport.scrollWidth-viewport.clientWidth)/2;
+  viewport.scrollTop=(viewport.scrollHeight-viewport.clientHeight)/2;
   let panFrame = 0;
   function pan() {
     if (!active || active.pointer === null) return;
@@ -154,18 +209,11 @@ function play(p) {
     panFrame=requestAnimationFrame(pan);
   }
   const shapes=makeShapes(), history=[], future=[];
-  let active=null, notified=false, wasSolved=false;
-  // Gelöst-Status im Browser-Speicher. Ein neu gepackter Tresor (neues Salt) beginnt wieder von vorn.
-  const SAVE='lebensraetsel:'+vault.s;
-  const store={
-    read(){try{return JSON.parse(localStorage.getItem(SAVE))}catch{return null}},
-    write(value){try{localStorage.setItem(SAVE,JSON.stringify(value))}catch{}},
-    clear(){try{localStorage.removeItem(SAVE)}catch{}}
-  };
+  let active=null, notified=false, wasSolved=false, sent=false;
   const pieces = slots.slice(0,total).map((slot,id)=>{
-    const x=(id%side+.5)*unit, y=(Math.floor(id/side)+.5)*unit;
+    const x=(id%cols+.5)*unitX, y=(Math.floor(id/cols)+.5)*unitY;
     const node=svgNode('path',{d:shapes[id],fill:'url(#motif)',class:'piece',role:'button',tabindex:0,'aria-label':'Puzzleteil '+(id+1)});
-    const part={node, id, x, y, pos:{x:slot.x+(Math.random()-.5)*8,y:slot.y+(Math.random()-.5)*8,cell:null}};
+    const part={node, id, x, y, pos:{x:slot.x+(rnd()-.5)*8,y:slot.y+(rnd()-.5)*8,cell:null}};
     loose.append(node);
     position(part,part.pos);
     node.addEventListener('touchstart', event=>{
@@ -229,15 +277,15 @@ function play(p) {
   }
   // Jedes freie Feld nimmt jedes Teil auf. Ob es passt, zeigt erst das fertige Bild.
   function snapTarget(part, pos) {
-    const reach=unit*.75;
-    const [c,r]=[pos.x,pos.y].map(v=>Math.max(0,Math.min(side-1,Math.round((v+500)/unit-.5))));
-    const x=(c+.5)*unit-500, y=(r+.5)*unit-500, cell=r*side+c;
-    if(Math.abs(pos.x-x)<=reach && Math.abs(pos.y-y)<=reach && !pieces.some(other=>other!==part && other.pos.cell===cell))
+    const reachX=unitX*.75, reachY=unitY*.75;
+    const c=Math.max(0,Math.min(cols-1,Math.round((pos.x+500)/unitX-.5))), r=Math.max(0,Math.min(rows-1,Math.round((pos.y+500)/unitY-.5)));
+    const x=(c+.5)*unitX-500, y=(r+.5)*unitY-500, cell=r*cols+c;
+    if(Math.abs(pos.x-x)<=reachX && Math.abs(pos.y-y)<=reachY && !pieces.some(other=>other!==part && other.pos.cell===cell))
       return {x,y,cell};
     return null;
   }
   function move(x,y) {
-    active.to={x:Math.max(-1550,Math.min(1550,x)),y:Math.max(-730,Math.min(730,y)),cell:null};
+    active.to={x:Math.max(-(TABLE_W/2-90),Math.min(TABLE_W/2-90,x)),y:Math.max(-(TABLE_H/2-90),Math.min(TABLE_H/2-90,y)),cell:null};
     position(active.part,active.to);
     const target=snapTarget(active.part,active.to);
     if(target) guide.setAttribute('transform','translate('+(target.x-active.part.x)+' '+(target.y-active.part.y)+')');
@@ -276,16 +324,39 @@ function play(p) {
     const count=pieces.filter(part=>part.pos.cell!==null).length;
     const solved=pieces.every(part=>part.pos.cell===part.id);
     get('progress').value=count;
-    get('.progress').textContent=solved?'Geschafft! Alle 100 Teile liegen richtig.':count===total?'Alle 100 Felder sind belegt, aber noch liegt nicht jedes Teil richtig.':count+' von 100 Feldern belegt';
+    get('.progress').textContent=solved?'Geschafft! Alle '+total+' Teile liegen richtig.':count===total?'Alle '+total+' Felder sind belegt, aber noch liegt nicht jedes Teil richtig.':count+' von '+total+' Feldern belegt';
     next.hidden=!solved;
-    if(solved && !wasSolved) fireworks();
+    if(solved && !wasSolved) {centerBoard(); fireworks()}
     wasSolved=solved;
     if(solved && !notified) {
       notified=true;
       eventId ??= crypto.randomUUID();
-      store.write({id:eventId,sent:false});
+      persist();
       send();
+    } else if(!active) persist();
+  }
+  // Spielstand speichern: Startwert, Meldungs-ID und pro Teil Position und Feld.
+  function persist() {
+    store.write({seed,id:eventId,sent,parts:pieces.map(part=>[Math.round(part.pos.x*10)/10,Math.round(part.pos.y*10)/10,part.pos.cell])});
+  }
+  // Gespeicherte Teile nur übernehmen, wenn sie vollständig und stimmig sind. Sonst beginnt das Puzzle neu.
+  function restore(parts) {
+    if(!Array.isArray(parts) || parts.length!==total) return false;
+    const used=new Set(), lx=TABLE_W/2, ly=TABLE_H/2;
+    for(const q of parts) {
+      if(!Array.isArray(q) || !Number.isFinite(q[0]) || !Number.isFinite(q[1]) || Math.abs(q[0])>lx || Math.abs(q[1])>ly) return false;
+      if(q[2]!==null && (!Number.isInteger(q[2]) || q[2]<0 || q[2]>=total || used.has(q[2]))) return false;
+      if(q[2]!==null) used.add(q[2]);
     }
+    parts.forEach((q,i)=>{
+      const c=q[2];
+      apply(pieces[i],c===null?{x:q[0],y:q[1],cell:null}:{x:(c%cols+.5)*unitX-500,y:(Math.floor(c/cols)+.5)*unitY-500,cell:c});
+    });
+    return true;
+  }
+  // Nach dem Lösen den Tisch auf das fertige Bild zentrieren, damit "Weiter" darüber schwebt.
+  function centerBoard() {
+    viewport.scrollTo({left:(viewport.scrollWidth-viewport.clientWidth)/2,top:(viewport.scrollHeight-viewport.clientHeight)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   }
   // Feuerwerk über der ganzen Seite. Es blockiert keine Eingaben und verschwindet von selbst.
   function fireworks() {
@@ -348,7 +419,8 @@ function play(p) {
       style.textContent='.post{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;padding:clamp(18px,4vw,48px);background:radial-gradient(ellipse at 12% 12%,#103538 0,transparent 48%),var(--night)}'
         +'.post-inner{width:100%;max-width:760px;margin:auto}.post h2{font-size:clamp(2rem,5vw,3.4rem);font-weight:680;letter-spacing:-.05em;line-height:1;margin:0 0 10px}.post h2:focus{outline:none}.post p{max-width:none}'
         +'.post-route{display:flex;align-items:center;gap:14px;margin:26px 0 18px;font-weight:650}.post-route .track{position:relative;flex:1;height:4px;border-radius:4px;background:var(--line)}'
-        +'.post-route .fill{height:100%;width:0;border-radius:4px;background:var(--mint)}.post-route .mail{position:absolute;top:50%;left:0;width:36px;height:26px;transform:translateY(-50%)}'
+        +'.post-route .fill{height:100%;width:0;border-radius:4px;background:var(--mint)}.post-route .mail{position:absolute;top:50%;left:0;width:36px;height:26px;transform:translateY(-50%);transform-origin:50% 100%;animation:post-wiggle 7s ease-in-out 2s infinite}'
+        +'@keyframes post-wiggle{0%,14%,100%{transform:translateY(-50%) rotate(0)}2%{transform:translateY(-50%) rotate(-14deg)}4%{transform:translateY(-50%) rotate(12deg)}6%{transform:translateY(-50%) rotate(-10deg)}8%{transform:translateY(-50%) rotate(7deg)}10%{transform:translateY(-50%) rotate(-4deg)}12%{transform:translateY(-50%) rotate(2deg)}}@media(prefers-reduced-motion:reduce){.post-route .mail{animation:none}}'
         +'.post-steps{display:grid;gap:6px;margin:0 0 6px;padding:0;list-style:none;color:var(--muted)}.post-steps li{position:relative;padding-left:28px;opacity:.5}'
         +'.post-steps li:before{content:"";position:absolute;left:4px;top:.5em;width:12px;height:12px;border:2px solid var(--line);border-radius:50%}.post-steps li.done{opacity:1;color:var(--ink)}.post-steps li.done:before{border-color:var(--mint);background:var(--mint)}'
         +'.post-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}'
@@ -367,7 +439,6 @@ function play(p) {
     page.setAttribute('aria-modal','true');
     page.setAttribute('aria-labelledby','post-title');
     page.innerHTML='<div class="post-inner"><h2 id="post-title" tabindex="-1">Post für dich</h2>'
-      +'<p>Ein Brief reist von Leipzig nach Böblingen.</p>'
       +'<div class="post-route" aria-hidden="true"><span>Leipzig</span><div class="track"><div class="fill" style="width:'+part*100+'%"></div>'
       +'<svg class="mail" style="left:calc((100% - 36px) * '+part+')" viewBox="0 0 36 26"><rect x="1" y="1" width="34" height="24" rx="3" fill="#f1e6cf" stroke="#2b2a26" stroke-width="2"/><path d="M2 3l16 12L34 3" fill="none" stroke="#2b2a26" stroke-width="2"/></svg></div><span>Böblingen</span></div>'
       +'<ol class="post-steps">'+steps.map((text,index)=>index<STATION?'<li class="done">'+text+'<span class="post-sr">: erledigt</span></li>':'<li>'+text+'<span class="post-sr">: offen</span></li>').join('')+'</ol>'
@@ -389,48 +460,19 @@ function play(p) {
   }
   // POST-END
 
-  // DEV-START (Entwicklermodus: nur mit ?dev in der Adresse aktiv. Zum Entfernen alles von DEV-START bis DEV-END löschen.)
-  if(new URLSearchParams(location.search).has('dev')) {
-    const solve=document.createElement('button');
-    solve.textContent='Dev: Alle Teile lösen';
-    get('.tools').append(solve);
-    const reset=document.createElement('button');
-    reset.textContent='Dev: Gelöst-Status löschen';
-    reset.onclick=()=>{store.clear();location.reload()};
-    get('.tools').append(reset);
-    solve.onclick=()=>{
-      if(active) return;
-      const moves=pieces.filter(part=>part.pos.cell!==part.id).map(part=>({part,from:part.pos,to:{x:part.x-500,y:part.y-500,cell:part.id}}));
-      const start=performance.now(), duration=900;
-      game.style.pointerEvents='none';
-      const step=now=>{
-        const t=Math.min(1,(now-start)/duration), e=1-Math.pow(1-t,3);
-        for(const {part,from,to} of moves) position(part,{x:from.x+(to.x-from.x)*e,y:from.y+(to.y-from.y)*e});
-        if(t<1) return requestAnimationFrame(step);
-        for(const {part,from,to} of moves) {
-          loose.append(part.node);
-          history.push({part,before:from,after:to});
-          apply(part,to);
-        }
-        future.length=0;
-        game.style.pointerEvents='';
-        refresh();
-      };
-      requestAnimationFrame(step);
-    };
-  }
-  // DEV-END
-
 // Abschlussmeldung direkt an ntfy. Die Adresse steht im öffentlichen Quelltext. Zum Verbergen sie über packen.py in den Tresor legen (p.endpoint hat Vorrang).
 const NTFY='https://ntfy.sh/lebensalter_0815';
-let eventId;async function send(){delivery.textContent='Abschlussmeldung wird gesendet …';try{eventId ??= crypto.randomUUID();const r=await fetch((p.endpoint||NTFY).replace(/\/+$/,'')+'/'+eventId,{method:'POST',headers:{'Content-Type':'text/plain; charset=utf-8'},body:'Das Puzzle wurde gelöst.',signal:AbortSignal.timeout(15000),redirect:'error'});if(!r.ok)throw Error();store.write({id:eventId,sent:true});delivery.textContent='Abschlussmeldung zugestellt.'}catch{delivery.textContent='Der Versand wurde nicht bestätigt.';const b=document.createElement('button');b.textContent='Erneut senden';b.onclick=send;delivery.append(b)}}
-  // Schon gelöst? Dann das fertige Bild zeigen, ohne Feuerwerk. Eine noch nicht bestätigte Meldung wird erneut gesendet.
-  const saved=store.read();
-  if(typeof saved?.id==='string' && /^[0-9a-f-]{36}$/i.test(saved.id)) {
-    eventId=saved.id; notified=true; wasSolved=true;
+let eventId;async function send(){delivery.textContent='Abschlussmeldung wird gesendet …';try{eventId ??= crypto.randomUUID();const r=await fetch((p.endpoint||NTFY).replace(/\/+$/,'')+'/'+eventId,{method:'POST',headers:{'Content-Type':'text/plain; charset=utf-8'},body:'Das Puzzle wurde gelöst.',signal:AbortSignal.timeout(15000),redirect:'error'});if(!r.ok)throw Error();sent=true;persist();delivery.textContent='Abschlussmeldung zugestellt.'}catch{delivery.textContent='Der Versand wurde nicht bestätigt.';const b=document.createElement('button');b.textContent='Erneut senden';b.onclick=send;delivery.append(b)}}
+  // Gespeicherten Stand wiederherstellen, ohne Feuerwerk. Eine noch nicht bestätigte Meldung wird erneut gesendet.
+  const hasId=typeof saved?.id==='string' && /^[0-9a-f-]{36}$/i.test(saved.id);
+  if(hasId) {eventId=saved.id; notified=true; sent=!!saved.sent}
+  if(restore(saved?.parts)) wasSolved=pieces.every(part=>part.pos.cell===part.id);
+  else if(hasId) {
+    // Älterer Speicherstand ohne Teile: nur "gelöst" ist bekannt.
+    wasSolved=true;
     for(const part of pieces) apply(part,{x:part.x-500,y:part.y-500,cell:part.id});
-    if(!saved.sent) send();
   }
+  if(hasId && !sent) send();
   refresh()}
 function drawCover(){
 const c=document.querySelector('#art').getContext('2d');
